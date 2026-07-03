@@ -1,0 +1,23 @@
+# Virtual Environment
+venv/
+ENV/
+env/
+
+# Secrets
+.env
+.env.local
+
+# Project outputs & cache
+outputs/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+
+# Agent IDE/system directories
+.agents/
+.gemini/
+brain/
+scratch/
+*.log

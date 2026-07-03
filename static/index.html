@@ -1,0 +1,1031 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Autonomous Document Agent</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --bg-primary: #0a0e1a;
+            --bg-secondary: #111827;
+            --bg-card: rgba(17, 24, 39, 0.7);
+            --bg-card-hover: rgba(31, 41, 55, 0.8);
+            --border: rgba(75, 85, 99, 0.3);
+            --border-active: rgba(99, 102, 241, 0.5);
+            --text-primary: #f3f4f6;
+            --text-secondary: #9ca3af;
+            --text-muted: #6b7280;
+            --accent: #6366f1;
+            --accent-light: #818cf8;
+            --accent-glow: rgba(99, 102, 241, 0.15);
+            --success: #10b981;
+            --success-glow: rgba(16, 185, 129, 0.15);
+            --warning: #f59e0b;
+            --error: #ef4444;
+            --info: #3b82f6;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Animated gradient background */
+        body::before {
+            content: '';
+            position: fixed;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(ellipse at 20% 50%, rgba(99, 102, 241, 0.08) 0%, transparent 50%),
+                        radial-gradient(ellipse at 80% 20%, rgba(16, 185, 129, 0.05) 0%, transparent 50%),
+                        radial-gradient(ellipse at 50% 80%, rgba(245, 158, 11, 0.04) 0%, transparent 50%);
+            z-index: 0;
+            animation: bgShift 20s ease-in-out infinite;
+        }
+
+        @keyframes bgShift {
+            0%, 100% { transform: translate(0, 0); }
+            33% { transform: translate(-2%, 1%); }
+            66% { transform: translate(1%, -2%); }
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 2rem 1.5rem;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Header */
+        .header {
+            text-align: center;
+            margin-bottom: 2.5rem;
+        }
+
+        .header-icon {
+            font-size: 2.5rem;
+            margin-bottom: 0.75rem;
+            display: inline-block;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-6px); }
+        }
+
+        .header h1 {
+            font-size: 1.75rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--accent-light), var(--success));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 0.5rem;
+        }
+
+        .header p {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+            font-weight: 300;
+        }
+
+        /* Cards */
+        .card {
+            background: var(--bg-card);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 1.75rem;
+            margin-bottom: 1.5rem;
+            transition: border-color 0.3s ease;
+        }
+
+        .card:hover { border-color: var(--border-active); }
+
+        .card-title {
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--text-muted);
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .card-title .dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--accent);
+        }
+
+        /* Input Area */
+        .input-area {
+            width: 100%;
+            min-height: 120px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1rem 1.25rem;
+            color: var(--text-primary);
+            font-family: 'Inter', sans-serif;
+            font-size: 0.95rem;
+            line-height: 1.6;
+            resize: vertical;
+            transition: border-color 0.3s, box-shadow 0.3s;
+            outline: none;
+        }
+
+        .input-area:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--accent-glow);
+        }
+
+        .input-area::placeholder { color: var(--text-muted); }
+
+        /* Quick examples */
+        .examples {
+            display: flex;
+            gap: 0.5rem;
+            margin-top: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .example-btn {
+            background: rgba(99, 102, 241, 0.1);
+            border: 1px solid rgba(99, 102, 241, 0.2);
+            border-radius: 8px;
+            padding: 0.4rem 0.8rem;
+            color: var(--accent-light);
+            font-size: 0.78rem;
+            font-family: 'Inter', sans-serif;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .example-btn:hover {
+            background: rgba(99, 102, 241, 0.2);
+            border-color: var(--accent);
+            transform: translateY(-1px);
+        }
+
+        /* Submit button */
+        .submit-btn {
+            width: 100%;
+            padding: 0.9rem;
+            margin-top: 1.25rem;
+            background: linear-gradient(135deg, var(--accent), #4f46e5);
+            border: none;
+            border-radius: 12px;
+            color: white;
+            font-family: 'Inter', sans-serif;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        .submit-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(99, 102, 241, 0.3);
+        }
+
+        .submit-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        /* Progress Section */
+        .progress-section { display: none; }
+        .progress-section.active { display: block; }
+
+        .progress-step {
+            display: flex;
+            align-items: flex-start;
+            gap: 1rem;
+            padding: 0.75rem 0;
+            position: relative;
+        }
+
+        .progress-step + .progress-step {
+            border-top: 1px solid rgba(75, 85, 99, 0.15);
+        }
+
+        .step-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.85rem;
+            flex-shrink: 0;
+        }
+
+        .step-icon.pending { background: rgba(107, 114, 128, 0.15); }
+        .step-icon.running { background: var(--accent-glow); animation: pulse 1.5s infinite; }
+        .step-icon.done { background: var(--success-glow); }
+        .step-icon.error { background: rgba(239, 68, 68, 0.15); }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .step-content { flex: 1; }
+
+        .step-title {
+            font-weight: 500;
+            font-size: 0.9rem;
+            margin-bottom: 0.15rem;
+        }
+
+        .step-detail {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+
+        /* Task List */
+        .task-list { margin-top: 0.5rem; }
+
+        .task-item {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            padding: 0.4rem 0.75rem;
+            margin: 0.3rem 0;
+            background: rgba(17, 24, 39, 0.5);
+            border-radius: 8px;
+            font-size: 0.82rem;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(-10px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .task-badge {
+            font-size: 0.65rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            padding: 0.15rem 0.45rem;
+            border-radius: 4px;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .task-badge.research { background: rgba(59, 130, 246, 0.15); color: var(--info); }
+        .task-badge.generate { background: rgba(168, 85, 247, 0.15); color: #a855f7; }
+
+        .task-status { margin-left: auto; font-size: 0.85rem; }
+
+        /* Reflection Score */
+        .score-display {
+            display: flex;
+            align-items: center;
+            gap: 1.5rem;
+            padding: 1rem;
+            background: rgba(17, 24, 39, 0.5);
+            border-radius: 12px;
+            margin-top: 0.5rem;
+        }
+
+        .score-number {
+            font-size: 2.5rem;
+            font-weight: 700;
+            font-family: 'JetBrains Mono', monospace;
+            line-height: 1;
+        }
+
+        .score-number.high { color: var(--success); }
+        .score-number.medium { color: var(--warning); }
+        .score-number.low { color: var(--error); }
+
+        .score-details { flex: 1; }
+        .score-label {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        .score-verdict {
+            font-weight: 500;
+            margin-top: 0.2rem;
+        }
+
+        .score-bar {
+            width: 100%;
+            height: 4px;
+            background: rgba(75, 85, 99, 0.3);
+            border-radius: 2px;
+            margin-top: 0.5rem;
+            overflow: hidden;
+        }
+
+        .score-bar-fill {
+            height: 100%;
+            border-radius: 2px;
+            transition: width 1s ease;
+        }
+
+        /* Tags */
+        .tag-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.4rem;
+            margin-top: 0.5rem;
+        }
+
+        .tag {
+            font-size: 0.75rem;
+            padding: 0.25rem 0.6rem;
+            border-radius: 6px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        .tag.strength { border-color: rgba(16, 185, 129, 0.2); color: var(--success); }
+        .tag.improvement { border-color: rgba(245, 158, 11, 0.2); color: var(--warning); }
+
+        /* Download Section */
+        .download-section {
+            display: none;
+            text-align: center;
+            padding: 2rem;
+        }
+
+        .download-section.active { display: block; }
+
+        .download-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.6rem;
+            padding: 0.9rem 2rem;
+            background: linear-gradient(135deg, var(--success), #059669);
+            border: none;
+            border-radius: 12px;
+            color: white;
+            font-family: 'Inter', sans-serif;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-decoration: none;
+        }
+
+        .download-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(16, 185, 129, 0.3);
+        }
+
+        .download-meta {
+            margin-top: 0.75rem;
+            font-size: 0.82rem;
+            color: var(--text-muted);
+        }
+
+        /* Summary */
+        .summary-text {
+            font-size: 0.9rem;
+            line-height: 1.7;
+            color: var(--text-secondary);
+            padding: 1rem;
+            background: rgba(17, 24, 39, 0.5);
+            border-radius: 10px;
+            border-left: 3px solid var(--accent);
+        }
+
+        /* Assumptions */
+        .assumption-list {
+            list-style: none;
+            padding: 0;
+        }
+
+        .assumption-list li {
+            padding: 0.35rem 0;
+            padding-left: 1.25rem;
+            position: relative;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        .assumption-list li::before {
+            content: '→';
+            position: absolute;
+            left: 0;
+            color: var(--accent-light);
+        }
+
+        /* Loading dots */
+        .loading-dots::after {
+            content: '';
+            animation: dots 1.5s steps(4, end) infinite;
+        }
+
+        @keyframes dots {
+            0% { content: ''; }
+            25% { content: '.'; }
+            50% { content: '..'; }
+            75% { content: '...'; }
+        }
+
+        /* Error display */
+        .error-box {
+            display: none;
+            padding: 1rem;
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.2);
+            border-radius: 10px;
+            color: var(--error);
+            font-size: 0.85rem;
+            margin-top: 1rem;
+        }
+
+        .error-box.active { display: block; }
+
+        /* Responsive */
+        @media (max-width: 640px) {
+            .container { padding: 1rem; }
+            .header h1 { font-size: 1.4rem; }
+            .examples { flex-direction: column; }
+            .score-display { flex-direction: column; text-align: center; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <div class="header-icon">🤖</div>
+            <h1>Autonomous Document Agent</h1>
+            <p>Describe what you need — the agent plans, writes, self-reviews, and delivers a polished Word document.</p>
+        </div>
+
+        <!-- Input Card -->
+        <div class="card" id="inputCard">
+            <div class="card-title"><span class="dot"></span> Your Request</div>
+            <textarea
+                class="input-area"
+                id="requestInput"
+                placeholder="Describe the document you need. Be as specific or as vague as you like — the agent will figure out the rest.&#10;&#10;Example: Create a project proposal for migrating our infrastructure to AWS cloud..."
+            ></textarea>
+
+            <div class="examples">
+                <button class="example-btn" onclick="fillExample(0)">📋 AWS Migration Proposal</button>
+                <button class="example-btn" onclick="fillExample(1)">🚀 Startup Strategy Plan</button>
+                <button class="example-btn" onclick="fillExample(2)">📊 Quarterly Business Report</button>
+                <button class="example-btn" onclick="fillExample(3)">⚙️ Technical SOP</button>
+            </div>
+
+            <button class="submit-btn" id="submitBtn" onclick="submitRequest()">
+                <span id="btnText">Generate Document</span>
+                <span id="btnIcon">→</span>
+            </button>
+
+            <div class="error-box" id="errorBox"></div>
+        </div>
+
+        <!-- Plan Review Card -->
+        <div class="card progress-section" id="planReviewCard">
+            <div class="card-title"><span class="dot"></span> Review & Edit Proposed Plan</div>
+            
+            <div style="display: flex; gap: 1rem; margin-bottom: 1rem; flex-wrap: wrap;">
+                <div style="flex: 2; min-width: 250px;">
+                    <label style="display: block; font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 0.4rem; font-weight: 500;">Document Title</label>
+                    <input type="text" id="editDocTitle" class="input-area" style="min-height: auto; height: 42px; padding: 0.5rem 0.8rem; border-radius: 8px;" />
+                </div>
+                <div style="flex: 1; min-width: 200px;">
+                    <label style="display: block; font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 0.4rem; font-weight: 500;">Document Type</label>
+                    <input type="text" id="editDocType" class="input-area" style="min-height: auto; height: 42px; padding: 0.5rem 0.8rem; border-radius: 8px;" />
+                </div>
+            </div>
+
+            <div style="margin-bottom: 1.5rem;">
+                <label style="display: block; font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 0.4rem; font-weight: 500;">Assumptions & Scope</label>
+                <div id="editAssumptionsContainer" style="display: flex; flex-direction: column; gap: 0.5rem;">
+                    <!-- Dynamically populated assumptions -->
+                </div>
+                <button type="button" class="example-btn" onclick="addAssumptionInput('')" style="margin-top: 0.5rem; background: rgba(16, 185, 129, 0.1); border-color: rgba(16, 185, 129, 0.2); color: var(--success);">+ Add Assumption</button>
+            </div>
+
+            <div style="margin-bottom: 1.5rem;">
+                <label style="display: block; font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 0.4rem; font-weight: 500;">Tasks & Structure</label>
+                <div id="editTasksContainer" style="display: flex; flex-direction: column; gap: 0.75rem;">
+                    <!-- Dynamically populated tasks -->
+                </div>
+                <button type="button" class="example-btn" onclick="addTaskInput({id: null, title: '', description: '', tool: 'generate', section: ''})" style="margin-top: 0.5rem; background: rgba(99, 102, 241, 0.1); border-color: rgba(99, 102, 241, 0.2); color: var(--accent-light);">+ Add Task</button>
+            </div>
+
+            <div style="margin-bottom: 1.5rem;">
+                <label style="display: block; font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 0.4rem; font-weight: 500;">Review Feedback / Specific Focus Areas (Optional)</label>
+                <textarea id="userFeedbackInput" class="input-area" style="min-height: 80px;" placeholder="Add custom guidance here, e.g., 'Ensure the risk assessment includes data privacy concerns' or 'Write in a formal executive tone'"></textarea>
+            </div>
+
+            <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
+                <button class="submit-btn" style="flex: 1; min-width: 150px; margin-top: 0; background: #374151; border: 1px solid var(--border);" onclick="cancelPlanReview()">
+                    Cancel
+                </button>
+                <button class="submit-btn" id="executeBtn" style="flex: 2; min-width: 250px; margin-top: 0; background: linear-gradient(135deg, var(--success), #059669);" onclick="executePlan()">
+                    Approve & Execute Plan →
+                </button>
+            </div>
+        </div>
+
+        <!-- Progress Card -->
+        <div class="card progress-section" id="progressCard">
+            <div class="card-title"><span class="dot"></span> Agent Workflow</div>
+
+            <!-- Step 1: Planning -->
+            <div class="progress-step" id="stepPlan">
+                <div class="step-icon pending" id="stepPlanIcon">📋</div>
+                <div class="step-content">
+                    <div class="step-title">Planning</div>
+                    <div class="step-detail" id="stepPlanDetail">Waiting to start...</div>
+                    <div class="task-list" id="taskList"></div>
+                </div>
+            </div>
+
+            <!-- Step 2: Executing -->
+            <div class="progress-step" id="stepExecute">
+                <div class="step-icon pending" id="stepExecuteIcon">⚡</div>
+                <div class="step-content">
+                    <div class="step-title">Executing Tasks</div>
+                    <div class="step-detail" id="stepExecuteDetail">Waiting for plan...</div>
+                    <div class="task-list" id="executionLog"></div>
+                </div>
+            </div>
+
+            <!-- Step 3: Reflecting -->
+            <div class="progress-step" id="stepReflect">
+                <div class="step-icon pending" id="stepReflectIcon">🔍</div>
+                <div class="step-content">
+                    <div class="step-title">Self-Reflection</div>
+                    <div class="step-detail" id="stepReflectDetail">Waiting for execution...</div>
+                    <div id="reflectionResults"></div>
+                </div>
+            </div>
+
+            <!-- Step 4: Document -->
+            <div class="progress-step" id="stepDoc">
+                <div class="step-icon pending" id="stepDocIcon">📄</div>
+                <div class="step-content">
+                    <div class="step-title">Document Generation</div>
+                    <div class="step-detail" id="stepDocDetail">Waiting for approval...</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Assumptions Card (shown if agent made assumptions) -->
+        <div class="card progress-section" id="assumptionsCard">
+            <div class="card-title"><span class="dot"></span> Agent's Assumptions</div>
+            <ul class="assumption-list" id="assumptionsList"></ul>
+        </div>
+
+        <!-- Results Card -->
+        <div class="card download-section" id="downloadCard">
+            <div class="card-title" style="justify-content: center;"><span class="dot"></span> Document Ready</div>
+            <a class="download-btn" id="downloadBtn" href="#" target="_blank">
+                📥 Download Document
+            </a>
+            <div class="download-meta" id="downloadMeta"></div>
+            <div class="summary-text" id="summaryText" style="margin-top: 1.25rem;"></div>
+        </div>
+    </div>
+
+    <script>
+        const EXAMPLES = [
+            "Create a project proposal for migrating our company's on-premise infrastructure to AWS cloud. Include timeline, budget estimates, and risk assessment.",
+            "Our startup is struggling. We need some kind of document that helps us figure out what to do next. We have 5 engineers, $200k runway, and our B2B SaaS product has 50 users but revenue is flat. Help.",
+            "Generate a quarterly business report for Q2 2025 for a mid-size e-commerce company. Include revenue analysis, key performance metrics, challenges faced, and strategic recommendations for Q3.",
+            "Write a Standard Operating Procedure (SOP) for onboarding new software engineers to our team. Cover environment setup, code review process, deployment workflow, and communication channels."
+        ];
+
+        function fillExample(index) {
+            document.getElementById('requestInput').value = EXAMPLES[index];
+            document.getElementById('requestInput').focus();
+        }
+
+        function setStepState(stepId, state, detail) {
+            const icon = document.getElementById(stepId + 'Icon');
+            icon.className = 'step-icon ' + state;
+            if (detail) {
+                document.getElementById(stepId + 'Detail').innerHTML = detail;
+            }
+        }
+
+        let currentPlan = null;
+        let currentRequest = "";
+        let activeTimers = [];
+
+        function clearActiveTimers() {
+            activeTimers.forEach(clearTimeout);
+            activeTimers = [];
+        }
+
+        function simulatePlanProgress() {
+            clearActiveTimers();
+            setStepState('stepPlan', 'running', '<span class="loading-dots">Analyzing request and identifying document requirements</span>');
+            
+            const phases = [
+                { delay: 2500, fn: () => setStepState('stepPlan', 'running', '<span class="loading-dots">Structuring proposed outline & sections</span>') },
+                { delay: 5000, fn: () => setStepState('stepPlan', 'running', '<span class="loading-dots">Formulating operational scope and assumptions</span>') }
+            ];
+
+            phases.forEach(p => {
+                activeTimers.push(setTimeout(p.fn, p.delay));
+            });
+        }
+
+        function simulateExecuteProgress() {
+            clearActiveTimers();
+            setStepState('stepExecute', 'running', '<span class="loading-dots">Executing planned tasks (researching/writing sections)</span>');
+            
+            const phases = [
+                { delay: 8000, fn: () => setStepState('stepExecute', 'running', '<span class="loading-dots">Drafting text content for all document sections</span>') },
+                { delay: 18000, fn: () => {
+                    setStepState('stepExecute', 'done', 'All content generated ✓');
+                    setStepState('stepReflect', 'running', '<span class="loading-dots">Evaluating draft quality and verifying requirements</span>');
+                }},
+                { delay: 28000, fn: () => setStepState('stepReflect', 'running', '<span class="loading-dots">Improving vocabulary, coherence, and professional tone</span>') },
+                { delay: 42000, fn: () => {
+                    setStepState('stepReflect', 'done', 'Self-reflection and revisions complete ✓');
+                    setStepState('stepDoc', 'running', '<span class="loading-dots">Formatting document with professional styling and typography</span>');
+                }}
+            ];
+
+            phases.forEach(p => {
+                activeTimers.push(setTimeout(p.fn, p.delay));
+            });
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            return text
+                 .replace(/&/g, "&amp;")
+                 .replace(/</g, "&lt;")
+                 .replace(/>/g, "&gt;")
+                 .replace(/"/g, "&quot;")
+                 .replace(/'/g, "&#039;");
+        }
+
+        function addAssumptionInput(val) {
+            const container = document.getElementById('editAssumptionsContainer');
+            const div = document.createElement('div');
+            div.style.display = "flex";
+            div.style.gap = "0.5rem";
+            div.style.alignItems = "center";
+            div.innerHTML = `
+                <input type="text" class="input-area assumption-item-input" style="min-height: auto; height: 38px; padding: 0.5rem; flex: 1; border-radius: 6px;" value="${escapeHtml(val)}" placeholder="Assumption or scope constraint..." />
+                <button type="button" class="example-btn" onclick="this.parentElement.remove()" style="padding: 0.5rem; margin: 0; background: rgba(239, 68, 68, 0.1); border-color: rgba(239, 68, 68, 0.2); color: var(--error); font-size: 1rem; width: 38px; height: 38px; display: flex; align-items: center; justify-content: center;">×</button>
+            `;
+            container.appendChild(div);
+        }
+
+        function addTaskInput(task) {
+            const container = document.getElementById('editTasksContainer');
+            const div = document.createElement('div');
+            div.className = "task-edit-item";
+            div.style.border = "1px solid var(--border)";
+            div.style.borderRadius = "8px";
+            div.style.padding = "0.75rem";
+            div.style.background = "rgba(17, 24, 39, 0.4)";
+            div.innerHTML = `
+                <div style="display: flex; gap: 0.5rem; margin-bottom: 0.5rem;">
+                    <input type="text" placeholder="Task Title" class="input-area task-title-input" style="min-height: auto; height: 36px; padding: 0.5rem; flex: 2; border-radius: 6px;" value="${escapeHtml(task.title)}" />
+                    <select class="input-area task-tool-input" style="min-height: auto; height: 36px; padding: 0.5rem; flex: 1; background: var(--bg-secondary); color: var(--text-primary); border: 1px solid var(--border); border-radius: 6px;">
+                        <option value="research" ${task.tool === 'research' ? 'selected' : ''}>Research</option>
+                        <option value="generate" ${task.tool === 'generate' ? 'selected' : ''}>Generate Content</option>
+                    </select>
+                    <button type="button" class="example-btn" onclick="this.parentElement.parentElement.remove()" style="padding: 0.5rem; margin: 0; background: rgba(239, 68, 68, 0.1); border-color: rgba(239, 68, 68, 0.2); color: var(--error); font-size: 1rem; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center;">×</button>
+                </div>
+                <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                    <input type="text" placeholder="Target Document Section" class="input-area task-section-input" style="min-height: auto; height: 36px; padding: 0.5rem; flex: 1; min-width: 150px; border-radius: 6px;" value="${escapeHtml(task.section)}" />
+                    <input type="text" placeholder="Description of what should be done" class="input-area task-desc-input" style="min-height: auto; height: 36px; padding: 0.5rem; flex: 2; min-width: 250px; border-radius: 6px;" value="${escapeHtml(task.description)}" />
+                </div>
+            `;
+            container.appendChild(div);
+        }
+
+        function renderPlanReview(plan) {
+            document.getElementById('editDocTitle').value = plan.document_title || "";
+            document.getElementById('editDocType').value = plan.document_type || "";
+            
+            // Populate assumptions
+            const assumptionsContainer = document.getElementById('editAssumptionsContainer');
+            assumptionsContainer.innerHTML = "";
+            if (plan.assumptions && plan.assumptions.length > 0) {
+                plan.assumptions.forEach(val => addAssumptionInput(val));
+            } else {
+                addAssumptionInput("");
+            }
+            
+            // Populate tasks
+            const tasksContainer = document.getElementById('editTasksContainer');
+            tasksContainer.innerHTML = "";
+            if (plan.tasks && plan.tasks.length > 0) {
+                plan.tasks.forEach(task => addTaskInput(task));
+            } else {
+                addTaskInput({id: null, title: "", description: "", tool: "generate", section: ""});
+            }
+            
+            // Reset feedback
+            document.getElementById('userFeedbackInput').value = "";
+        }
+
+        function cancelPlanReview() {
+            clearActiveTimers();
+            document.getElementById('planReviewCard').classList.remove('active');
+            document.getElementById('progressCard').classList.remove('active');
+            document.getElementById('inputCard').style.display = "block";
+            
+            const btn = document.getElementById('submitBtn');
+            btn.disabled = false;
+            document.getElementById('btnText').textContent = 'Generate Document';
+            document.getElementById('btnIcon').textContent = '→';
+        }
+
+        async function submitRequest() {
+            const input = document.getElementById('requestInput').value.trim();
+            if (!input || input.length < 10) {
+                showError('Please enter a request with at least 10 characters.');
+                return;
+            }
+
+            currentRequest = input;
+
+            // Reset UI
+            hideError();
+            const btn = document.getElementById('submitBtn');
+            btn.disabled = true;
+            document.getElementById('btnText').textContent = 'Agent is planning';
+            document.getElementById('btnIcon').textContent = '⏳';
+            document.getElementById('progressCard').classList.add('active');
+            document.getElementById('planReviewCard').classList.remove('active');
+            document.getElementById('downloadCard').classList.remove('active');
+            document.getElementById('assumptionsCard').classList.remove('active');
+            document.getElementById('taskList').innerHTML = '';
+            document.getElementById('executionLog').innerHTML = '';
+            document.getElementById('reflectionResults').innerHTML = '';
+
+            // Animate step 1: Planning
+            setStepState('stepPlan', 'running', '<span class="loading-dots">Analyzing request and determining plan</span>');
+            setStepState('stepExecute', 'pending', 'Waiting for plan...');
+            setStepState('stepReflect', 'pending', 'Waiting for execution...');
+            setStepState('stepDoc', 'pending', 'Waiting for approval...');
+
+            simulatePlanProgress();
+
+            try {
+                const baseUrl = window.location.protocol === 'file:' ? 'http://localhost:8000' : '';
+                const response = await fetch(`${baseUrl}/agent/plan`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ request: input })
+                });
+
+                clearActiveTimers();
+
+                if (!response.ok) {
+                    const err = await response.json();
+                    throw new Error(err.detail || 'Failed to create execution plan');
+                }
+
+                currentPlan = await response.json();
+                
+                // Hide inputs & progress, show Plan Review editor
+                document.getElementById('inputCard').style.display = "none";
+                document.getElementById('progressCard').classList.remove('active');
+                
+                renderPlanReview(currentPlan);
+                document.getElementById('planReviewCard').classList.add('active');
+
+            } catch (error) {
+                clearActiveTimers();
+                showError(error.message);
+                setStepState('stepPlan', 'error', 'Planning failed');
+                btn.disabled = false;
+                document.getElementById('btnText').textContent = 'Generate Document';
+                document.getElementById('btnIcon').textContent = '→';
+            }
+        }
+
+        async function executePlan() {
+            // Gather updated plan details from UI
+            const editDocTitle = document.getElementById('editDocTitle').value.trim();
+            const editDocType = document.getElementById('editDocType').value.trim();
+            
+            if (!editDocTitle || !editDocType) {
+                alert('Please enter a document title and type.');
+                return;
+            }
+
+            // Gather assumptions
+            const assumptions = [];
+            document.querySelectorAll('.assumption-item-input').forEach(input => {
+                const val = input.value.trim();
+                if (val) assumptions.push(val);
+            });
+
+            // Gather tasks
+            const tasks = [];
+            let taskCount = 1;
+            const taskItems = document.querySelectorAll('.task-edit-item');
+            
+            if (taskItems.length === 0) {
+                alert('Please add at least one task for the agent to execute.');
+                return;
+            }
+
+            for (let i = 0; i < taskItems.length; i++) {
+                const title = taskItems[i].querySelector('.task-title-input').value.trim();
+                const tool = taskItems[i].querySelector('.task-tool-input').value;
+                const section = taskItems[i].querySelector('.task-section-input').value.trim();
+                const description = taskItems[i].querySelector('.task-desc-input').value.trim();
+                
+                if (!title || !section || !description) {
+                    alert(`Please fill out all fields for Task #${i+1}.`);
+                    return;
+                }
+
+                tasks.push({
+                    id: taskCount++,
+                    title: title,
+                    description: description,
+                    tool: tool,
+                    section: section,
+                    status: 'pending'
+                });
+            }
+
+            const feedback = document.getElementById('userFeedbackInput').value.trim();
+            
+            // Build PlanResult payload
+            const updatedPlan = {
+                document_type: editDocType,
+                document_title: editDocTitle,
+                assumptions: assumptions,
+                tasks: tasks
+            };
+
+            // Switch UI view to Execution progress
+            document.getElementById('planReviewCard').classList.remove('active');
+            document.getElementById('progressCard').classList.add('active');
+            
+            setStepState('stepPlan', 'done', `Plan approved ✓ (${tasks.length} tasks)`);
+            setStepState('stepExecute', 'running', '<span class="loading-dots">Executing approved tasks</span>');
+            
+            // Populate the static plan task list under the Plan progress card
+            const taskList = document.getElementById('taskList');
+            taskList.innerHTML = '';
+            tasks.forEach(task => {
+                taskList.innerHTML += `
+                    <div class="task-item">
+                        <span class="task-badge ${task.tool}">${task.tool}</span>
+                        <span>${task.title}</span>
+                        <span class="task-status">📝</span>
+                    </div>
+                `;
+            });
+
+            simulateExecuteProgress();
+
+            try {
+                const baseUrl = window.location.protocol === 'file:' ? 'http://localhost:8000' : '';
+                const response = await fetch(`${baseUrl}/agent/execute`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        request: currentRequest,
+                        plan: updatedPlan,
+                        user_feedback: feedback
+                    })
+                });
+
+                clearActiveTimers();
+
+                if (!response.ok) {
+                    const err = await response.json();
+                    throw new Error(err.detail || 'Agent execution failed');
+                }
+
+                const data = await response.json();
+                displayResults(data);
+
+            } catch (error) {
+                clearActiveTimers();
+                showError(error.message);
+                setStepState('stepExecute', 'error', 'Execution failed');
+            }
+        }
+
+        function displayResults(data) {
+            // Plan
+            setStepState('stepPlan', 'done', `Created ${data.plan.tasks.length} tasks for "${data.plan.document_type}"`);
+            const taskList = document.getElementById('taskList');
+            taskList.innerHTML = '';
+            data.plan.tasks.forEach(task => {
+                taskList.innerHTML += `
+                    <div class="task-item">
+                        <span class="task-badge ${task.tool}">${task.tool}</span>
+                        <span>${task.title}</span>
+                        <span class="task-status">✅</span>
+                    </div>
+                `;
+            });
+
+            // Execution log
+            const completed = data.execution_log.filter(s => s.status === 'completed').length;
+            setStepState('stepExecute', 'done', `${completed}/${data.execution_log.length} tasks completed`);
+            const execLog = document.getElementById('executionLog');
+            execLog.innerHTML = '';
+            data.execution_log.forEach(step => {
+                const icon = step.status === 'completed' ? '✅' : '❌';
+                execLog.innerHTML += `
+                    <div class="task-item">
+                        <span class="task-badge ${step.tool_used}">${step.tool_used}</span>
+                        <span>${step.result_summary}</span>
+                        <span class="task-status">${icon}</span>
+                    </div>
+                `;
+            });
+
+            // Reflection
+            const r = data.reflection;
+            const scoreClass = r.score >= 7 ? 'high' : r.score >= 5 ? 'medium' : 'low';
+            const barColor = r.score >= 7 ? 'var(--success)' : r.score >= 5 ? 'var(--warning)' : 'var(--error)';
+
+            setStepState('stepReflect', 'done', `Quality score: ${r.score}/10`);
+            document.getElementById('reflectionResults').innerHTML = `
+                <div class="score-display">
+                    <div class="score-number ${scoreClass}">${r.score}<span style="font-size: 1rem; color: var(--text-muted)">/10</span></div>
+                    <div class="score-details">
+                        <div class="score-label">Quality Score — ${data.iterations} iteration(s)</div>
+                        <div class="score-verdict">${r.verdict === 'approved' ? '✅ Approved' : '🔄 Revised'}</div>
+                        <div class="score-bar"><div class="score-bar-fill" style="width: ${r.score * 10}%; background: ${barColor};"></div></div>
+                    </div>
+                </div>
+                <div style="margin-top: 0.75rem;">
+                    <div class="tag-list">
+                        ${r.strengths.map(s => `<span class="tag strength">✓ ${s}</span>`).join('')}
+                    </div>
+                    <div class="tag-list" style="margin-top: 0.4rem;">
+                        ${r.improvements.map(i => `<span class="tag improvement">↗ ${i}</span>`).join('')}
+                    </div>
+                </div>
+            `;
+
+            // Document
+            setStepState('stepDoc', 'done', 'Document generated successfully');
+
+            // Assumptions
+            if (data.plan.assumptions && data.plan.assumptions.length > 0) {
+                document.getElementById('assumptionsCard').classList.add('active');
+                const list = document.getElementById('assumptionsList');
+                list.innerHTML = data.plan.assumptions.map(a => `<li>${a}</li>`).join('');
+            } else {
+                document.getElementById('assumptionsCard').classList.remove('active');
+            }
+
+            // Download
+            const baseUrl = window.location.protocol === 'file:' ? 'http://localhost:8000' : '';
+            document.getElementById('downloadCard').classList.add('active');
+            document.getElementById('downloadBtn').href = `${baseUrl}${data.document_url}`;
+            document.getElementById('downloadMeta').textContent =
+                `${data.plan.document_type} • Generated ${new Date(data.timestamp).toLocaleString()}`;
+            document.getElementById('summaryText').textContent = data.summary;
+        }
+
+        function showError(msg) {
+            const box = document.getElementById('errorBox');
+            box.textContent = '⚠️ ' + msg;
+            box.classList.add('active');
+        }
+
+        function hideError() {
+            document.getElementById('errorBox').classList.remove('active');
+        }
+
+        // Allow Ctrl+Enter to submit
+        document.getElementById('requestInput').addEventListener('keydown', (e) => {
+            if (e.ctrlKey && e.key === 'Enter') submitRequest();
+        });
+    </script>
+</body>
+</html>
